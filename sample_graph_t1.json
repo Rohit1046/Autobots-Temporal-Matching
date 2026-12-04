@@ -1,0 +1,195 @@
+{
+  "metadata": {
+    "source_file": "sample_graph_t1.pkl",
+    "num_nodes": 4,
+    "num_edges": 3,
+    "layers": [
+      "laser",
+      "object",
+      "pose"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "n0",
+      "layer": "pose",
+      "attrs": {
+        "kind": "pose",
+        "frame_index": 0,
+        "dataset_frame_key": "100.0",
+        "packet_type": "pose",
+        "source_id": "odom",
+        "sensor_id": "base_link",
+        "attr": {},
+        "stamp": 100.0,
+        "T_world_body": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "node_name": "pose_0"
+      }
+    },
+    {
+      "id": "n1",
+      "layer": "pose",
+      "attrs": {
+        "kind": "pose",
+        "frame_index": 1,
+        "dataset_frame_key": "101.0",
+        "packet_type": "pose",
+        "source_id": "odom",
+        "sensor_id": "base_link",
+        "attr": {},
+        "stamp": 101.0,
+        "T_world_body": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.5
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "node_name": "pose_1"
+      }
+    },
+    {
+      "id": "n2",
+      "layer": "laser",
+      "attrs": {
+        "kind": "laser",
+        "frame_index": 0,
+        "packet_type": "laser",
+        "source_id": "lidar",
+        "sensor_id": "scan",
+        "attr": {
+          "angle_min": -3.14,
+          "angle_max": 3.14,
+          "angle_increment": 0.0175,
+          "range_min": 0.1,
+          "range_max": 10.0,
+          "frame_id": "laser"
+        },
+        "stamp": 100.0,
+        "ranges": {
+          "_omitted_array": true,
+          "shape": [
+            360
+          ],
+          "dtype": "float64"
+        },
+        "node_name": "s_scan_0"
+      }
+    },
+    {
+      "id": "n3",
+      "layer": "object",
+      "attrs": {
+        "packet_type": "object",
+        "source_id": "mock_semantic",
+        "sensor_id": "object",
+        "attr": {
+          "first_seen_stamp": 100.0,
+          "last_seen_stamp": 100.0,
+          "observation_count": 1,
+          "canonical_label": "chair",
+          "support_segment_ids": [
+            "seg_0"
+          ]
+        },
+        "stamp": 100.0,
+        "kind": "object",
+        "object_id": "obj_0",
+        "first_seen_stamp": 100.0,
+        "last_seen_stamp": 100.0,
+        "observation_count": 1,
+        "canonical_label": "chair",
+        "support_segment_ids": [
+          "seg_0"
+        ],
+        "node_name": "obj_0"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "n0",
+      "target": "n1",
+      "attrs": {
+        "packet_type": "edge_motion",
+        "relation": "motion",
+        "attr": {
+          "from_frame_index": 0,
+          "to_frame_index": 1
+        }
+      }
+    },
+    {
+      "source": "n0",
+      "target": "n2",
+      "attrs": {
+        "packet_type": "edge_simul",
+        "relation": "simul",
+        "attr": {},
+        "sensor_modality": "laserscan",
+        "stream_key": "scan/main",
+        "sync_method": "pose_scan_sync"
+      }
+    },
+    {
+      "source": "n1",
+      "target": "n3",
+      "attrs": {
+        "packet_type": "edge_semantic",
+        "relation": "observation_of",
+        "attr": {
+          "source": "association",
+          "from_node_name": "pose_1",
+          "to_node_name": "obj_0"
+        },
+        "source": "association",
+        "from_node_name": "pose_1",
+        "to_node_name": "obj_0"
+      }
+    }
+  ]
+}
