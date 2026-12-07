@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "autobots-temporal-matching"
+version = "0.1.0"
+description = "Utilities for exporting and comparing temporal ego_map graphs"
+requires-python = ">=3.8"
+
+[project.scripts]
+pkl-to-json = "pkl_to_json:main"
+temporal-diff-ego = "temporal_diff_ego:main"
+format-diff-report = "format_diff_report:main"
+
+[tool.setuptools]
+py-modules = [
+    "format_diff_report",
+    "pkl_to_json",
+    "temporal_diff_ego",
+]

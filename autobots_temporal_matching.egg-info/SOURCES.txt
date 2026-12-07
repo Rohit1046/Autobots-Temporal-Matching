@@ -1,0 +1,6 @@
+pyproject.toml
+autobots_temporal_matching.egg-info/PKG-INFO
+autobots_temporal_matching.egg-info/SOURCES.txt
+autobots_temporal_matching.egg-info/dependency_links.txt
+autobots_temporal_matching.egg-info/entry_points.txt
+autobots_temporal_matching.egg-info/top_level.txt

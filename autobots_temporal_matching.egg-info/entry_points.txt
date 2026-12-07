@@ -1,0 +1,4 @@
+[console_scripts]
+format-diff-report = format_diff_report:main
+pkl-to-json = pkl_to_json:main
+temporal-diff-ego = temporal_diff_ego:main
