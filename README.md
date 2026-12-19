@@ -22,6 +22,31 @@ python -m pip install -e .
 
 ## Usage
 
+### Run the whole workflow from two pickle files
+
+```bash
+temporal-diff-run examples/sample_graph_t1.pkl examples/sample_graph_t2.pkl \
+  --repo-path /path/to/ego_map \
+  --output-dir results
+```
+
+This exports both pickle files, compares the resulting JSON graphs, and creates
+a Markdown report. The output directory contains `before_sample_graph_t1.json`,
+`after_sample_graph_t2.json`, `diff_report.json`, and
+`temporal_diff_report.md`. Omit `--repo-path` if the pickle classes are already
+importable. Only run this workflow on pickle files from sources you trust;
+loading a pickle can execute code.
+
+If you prefer to run the script directly from the source tree without
+installing the command:
+
+```bash
+python3 src/temporal_diff/pipeline.py \
+  examples/sample_graph_t1.pkl examples/sample_graph_t2.pkl \
+  --repo-path /path/to/ego_map \
+  --output-dir results
+```
+
 ### 1. Export a pickle graph to JSON
 
 ```bash
@@ -54,11 +79,18 @@ numeric attribute comparisons is `1e-6`. Override them with
 ### 3. Format the diff as Markdown
 
 ```bash
-temporal-diff-report diff_report.json --output temporal_diff_report.md
+python3 src/temporal_diff/report.py diff_report.json
 ```
 
-If `--output` is omitted, the report is written to
-`temporal_diff_report.md` in the current directory.
+This writes the Markdown report to `temporal_diff_report.md`. Change the
+destination with `--output`, for example:
+
+```bash
+python3 src/temporal_diff/report.py diff_report.json --output summary.md
+```
+
+After installing the project, you can also run the command as
+`temporal-diff-report diff_report.json`.
 
 ## Sample data
 

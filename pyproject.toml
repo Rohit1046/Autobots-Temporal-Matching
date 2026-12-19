@@ -12,6 +12,7 @@ requires-python = ">=3.8"
 temporal-diff-export = "temporal_diff.export:main"
 temporal-diff = "temporal_diff.diff:main"
 temporal-diff-report = "temporal_diff.report:main"
+temporal-diff-run = "temporal_diff.pipeline:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
