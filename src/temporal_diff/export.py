@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Serialize an ego_map LayeredDiGraph .pkl file into plain JSON.
-Needs access to the ego_map codebase to perform this conversion.
+File serializes an ego_map LayeredDiGraph .pkl file into plain JSON.
+Requires access to the ego_map codebase to read the LayeredDiGraph structure.
 """
 
 import argparse
@@ -17,80 +17,75 @@ MAX_INLINE_ARRAY_SIZE = 64
 
 
 def _array_size(obj: Any) -> int:
-    """Element count for NumPy arrays and torch tensors (where .size is a method).
-        Tries 3 different ways to get the size of the array/tensor, returns 0 if all fail."""
-    #Used to determine if a tensor is too large to include in the JSON output
-
-    #if size is an integer, return it directly
+    """Return the number of elements in a provided NumPy array or PyTorch tensor, or 0 for failure."""
+    
+    #try using size
     size = getattr(obj, "size", None)
     if isinstance(size, int):
         return size
     
-    #if numel is a callable, call it and return the result
-    numel = getattr(obj, "numel", None)
-    if callable(numel):
+    #try using numel, for torch tensors
+    if hasattr(obj, "numel"):
+        numel = getattr(obj, "numel", None)
         try:
-            return int(numel())
+            if callable(numel):
+                return obj.numel()
         except Exception:
             pass
     
-    #if shape is a tuple, calculate the product of its dimensions
-    try:
-        n = 1
-        for d in obj.shape:
-            n *= int(d)
-        return n
-    except Exception:
-        return 0
+    #try multiplying dimensions of object
+    if hasattr(obj, "shape"):
+        shape = getattr(obj, "shape", None)
+        try:
+            if shape is not None:
+                n = 1
+                for i in obj.shape:
+                    n *= int(i)
+                return n
+        except Exception:
+            return 0
+        
+    return 0
 
 
 def _array_to_list(obj: Any) -> Any:
-    """converts an array or tensor into a list"""
+    "Convert any array or tensor to a list"
     
-    #if it needs to be detached, detach it
-    if hasattr(obj, "detach"):
+    if hasattr(obj, "detach") and callable(getattr(obj, "detach")):
         obj = obj.detach()
-        
-    #if it needs to be moved to CPU, move it to CPU
-    if hasattr(obj, "cpu"):
+    
+    if hasattr(obj, "cpu") and callable(getattr(obj, "cpu")):
         obj = obj.cpu()
     
-    #converts it to a list and returns it
     return obj.tolist()
 
 
 def _object_state(obj: Any) -> Optional[Dict[str, Any]]:
-    """Collects the state of an object and returns it as a dictionary. If the object has no state, returns None."""
-    
-    #if the object has a __dict__attribute, use it to get the state
+    """Collect state of the object and return it. Return none if not possible."""
     found = hasattr(obj, "__dict__")
     state: Dict[str, Any] = dict(vars(obj)) if found else {}
-    
-    #if the object has __slots__, use them to get the state
+
     for klass in type(obj).__mro__:
         slots = getattr(klass, "__slots__", ())
         if isinstance(slots, str):
             slots = (slots,)
+
         for name in slots:
             if name in ("__dict__", "__weakref__"):
                 continue
             attr_name = name
             if name.startswith("__") and not name.endswith("__"):
-                attr_name = f"_{klass.__name__.lstrip('_')}{name}"  # name-mangled slot
+                attr_name = f"_{klass.__name__.lstrip('_')}{name}"
             found = True
             if hasattr(obj, attr_name):
                 state[name] = getattr(obj, attr_name)
+
     return state if found else None
 
 
-def make_json_safe(
-    obj: Any,
-    drop_heavy: bool = True,
-    key_name: str = "",
-    _stack: Optional[Set[int]] = None,
-) -> Any:
-    """Recursively convert objects into values json-serializable values.
-
+def make_json_safe(obj: Any, drop_heavy: bool = True, key_name: str = "", _stack: Optional[Set[int]] = None, 
+                   ) -> Any:
+    """Recursively convert objects intojson-serializable values.
     Non-finite floats (NaN, +/-Infinity) become None so the output is strict JSON.
     """
     
@@ -108,7 +103,7 @@ def make_json_safe(
     if hasattr(obj, "tolist") and hasattr(obj, "shape"):
         shape = tuple(obj.shape)
         size = _array_size(obj)
-        # Keep small arrays (e.g., 4x4 T_world_body transforms, 3D vectors); omit large images/scans
+        # Keep small arrays; omit large images/scans
         if drop_heavy and (key_name in HEAVY_KEYS or size > MAX_INLINE_ARRAY_SIZE):
             return {
                 "_omitted_array": True,
