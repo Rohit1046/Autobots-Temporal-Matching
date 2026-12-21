@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Standalone temporal diff script for two ego_map JSON graph files
-produced by pkl_to_json.py. Uses only the Python standard library.
+Temporal diff script for two ego_map JSON graph files
+produced by pkl_to_json.py.
 """
 
 import argparse
@@ -32,33 +32,15 @@ _MISSING = "<missing>"
 # --------------------------------------------------------------------------- #
 
 def load_json_graph(json_path: Path) -> Dict[str, Any]:
-    """Load a serialized graph from a JSON file.
-
-    Args:
-        json_path: Path to the JSON graph file.
-
-    Returns:
-        The parsed JSON data as a dictionary.
-    """
+    """Load a serialized graph from a JSON file."""
     with open(json_path, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def flat_attrs(attrs: Any) -> Dict[str, Any]:
-    """Return a flattened copy of the attribute dictionary.
-
-    Nested values are copied first, then top-level values overwrite any
-    duplicates. If ``attrs`` is not a dictionary, an empty dictionary is
-    returned. A non-dictionary, non-None ``attr`` value is kept under ``attr``.
-
-    Args:
-        attrs: Attribute value to flatten.
-
-    Returns:
-        A new dictionary containing the flattened attributes.
-    """
+    """Return a flattened copy of the attribute dictionary. Top level values override nested ``attr`` values."""
     
-    #not an attribute dictionary, return empty dict
+    # not an attribute dictionary, return empty dict
     if not isinstance(attrs, dict):
         return {}
     
@@ -72,17 +54,7 @@ def flat_attrs(attrs: Any) -> Dict[str, Any]:
 
 
 def first_present(attrs: Dict[str, Any], keys: Tuple[str, ...]) -> Any:
-    """Return the first value associated with a key whose value is not None.
-
-    Keys are checked in the order provided.
-
-    Args:
-        attrs: Dictionary of attribute names and values.
-        keys: Attribute names to check, in priority order.
-
-    Returns:
-        The first non-None value found, or ``None`` if no key has a value.
-    """
+    """Return the first value associated with a key whose value is not None."""
     for key in keys:
         val = attrs.get(key)
         if val is not None:
@@ -107,15 +79,7 @@ def natural_key(text: str) -> List[Any]:
 
 
 def _is_number(v: Any) -> bool:
-    """Return whether ``v`` is an integer or float.
-
-    Args:
-        v: Value to test.
-
-    Returns:
-        ``True`` for numeric integers and floats; ``False`` for booleans and
-        other types.
-    """
+    """Return whether ``v`` is an integer or float."""
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
@@ -147,21 +111,10 @@ def brief(v: Any) -> Any:
 
 def extract_timestamp(attrs: Dict[str, Any]) -> Optional[float]:
     """Extract the first usable timestamp from a node's attributes.
+    If no usable numeric timestamp exists, ``None`` is returned. """
 
-    Attribute names are checked in priority order: ``stamp``, ``timestamp``,
-    ``last_seen_stamp``, and ``first_seen_stamp``. A numeric value is converted
-    to ``float`` and returned. If no usable numeric timestamp exists,
-    ``None`` is returned.
-
-    Args:
-        attrs: Node attributes, possibly containing a nested ``attr`` dictionary.
-
-    Returns:
-        The first numeric timestamp as a float, or ``None`` if no timestamp is found.
-    """
     flat = flat_attrs(attrs)
-    # Prefer the explicit ``stamp`` field, then fall back to other timestamp
-    # fields in order; nonnumeric values are ignored.
+    # Prefer the ``stamp`` field, then fall back to other timestamp fields in order.
     for key in ("stamp", "timestamp", "last_seen_stamp", "first_seen_stamp"):
         val = flat.get(key)
         if _is_number(val):
@@ -170,20 +123,7 @@ def extract_timestamp(attrs: Dict[str, Any]) -> Optional[float]:
 
 
 def extract_position(attrs: Dict[str, Any]) -> Optional[Tuple[float, float, float]]:
-    """Extract a 3D position from flattened node attributes.
-
-    The function first reads the translation column of ``T_world_body`` when
-    it is represented as a sufficiently large nested 4x4 matrix. It then
-    checks ``position``, ``centroid``, ``center``, ``xyz``, and ``translation``
-    for either a three-or-more-element coordinate list or an ``x``, ``y``,
-    ``z`` dictionary. Numeric values are converted to floats.
-
-    Args:
-        attrs: Node attributes, possibly containing a nested ``attr`` dictionary.
-
-    Returns:
-        A ``(x, y, z)`` tuple if a valid position is found, otherwise ``None``.
-    """
+    """Extract a 3D position from flattened node attributes."""
     flat = flat_attrs(attrs)
 
     T = flat.get("T_world_body")
@@ -212,21 +152,10 @@ def extract_position(attrs: Dict[str, Any]) -> Optional[Tuple[float, float, floa
 def euclidean_distance(
     p1: Tuple[float, float, float], p2: Tuple[float, float, float]
 ) -> float:
-    """Calculate Euclidean distance between two 3D points.
-
-    Args:
-        p1: The first point as ``(x, y, z)``.
-        p2: The second point as ``(x, y, z)``.
-
-    Returns:
-        The straight-line distance between the points.
-    """
+    """Return Euclidean distance between two 3D points. """
     return math.sqrt(sum((a - b) ** 2 for a, b in zip(p1, p2)))
 
-
-# --------------------------------------------------------------------------- #
 # Node keying
-# --------------------------------------------------------------------------- #
 
 def canonical_node_key(layer: str, node_id: str, attrs: Dict[str, Any]) -> str:
     """Build a stable identity key for a graph node.
@@ -277,19 +206,7 @@ def canonical_node_key(layer: str, node_id: str, attrs: Dict[str, Any]) -> str:
 def index_graph_nodes(
     graph: Dict[str, Any],
 ) -> Tuple[Dict[str, Dict[str, Tuple[str, Dict[str, Any]]]], Dict[str, str]]:
-    """Index graph nodes by layer and canonical key.
-
-    Nodes are sorted naturally by ID before indexing so duplicate canonical
-    keys receive deterministic numeric suffixes. The returned ID mapping lets
-    edge endpoints be converted from serialized IDs to canonical node keys.
-
-    Args:
-        graph: Parsed graph dictionary containing ``nodes``.
-
-    Returns:
-        A tuple containing a layer-to-key-to-node mapping and a node-ID-to-key
-        mapping.
-    """
+    """Index graph nodes by layer and canonical key. """
     by_layer: Dict[str, Dict[str, Tuple[str, Dict[str, Any]]]] = defaultdict(dict)
     id_to_canonical: Dict[str, str] = {}
 
@@ -316,15 +233,7 @@ def index_graph_nodes(
 
 
 def get_time_bounds(graph: Dict[str, Any]) -> Dict[str, Optional[float]]:
-    """Find the minimum, maximum, and duration of node timestamps.
-
-    Args:
-        graph: Parsed graph dictionary containing ``nodes``.
-
-    Returns:
-        A dictionary with ``min_stamp``, ``max_stamp``, and ``duration``.
-        Each value is ``None`` when no usable timestamps are found.
-    """
+    """Find the minimum, maximum, and duration of node timestamps."""
     stamps = []
     for node in graph.get("nodes", []):
         ts = extract_timestamp(node.get("attrs", {}))
@@ -339,9 +248,7 @@ def get_time_bounds(graph: Dict[str, Any]) -> Dict[str, Optional[float]]:
     }
 
 
-# --------------------------------------------------------------------------- #
-# Attribute diffing
-# --------------------------------------------------------------------------- #
+# Attribute difference identification
 
 def collect_changes(
     a: Any, b: Any, path: str, out: Dict[str, Any], tol: float
@@ -486,22 +393,12 @@ def diff_node_attributes(
     return changes
 
 
-# --------------------------------------------------------------------------- #
 # Edges
-# --------------------------------------------------------------------------- #
 
 def extract_canonical_edges(
     graph: Dict[str, Any], id_to_canonical: Dict[str, str]
 ) -> Dict[str, Dict[Tuple[str, str], Dict[str, Any]]]:
-    """Group graph edges by relation and canonical endpoint keys.
-
-    Args:
-        graph: Parsed graph dictionary containing ``edges``.
-        id_to_canonical: Mapping from serialized node IDs to canonical keys.
-
-    Returns:
-        A relation-to-endpoint-to-attribute mapping.
-    """
+    """Group graph edges by relation and canonical endpoint keys."""
     edges_by_relation: Dict[str, Dict[Tuple[str, str], Dict[str, Any]]] = defaultdict(dict)
     for edge in graph.get("edges", []):
         attrs = flat_attrs(edge.get("attrs", {}))
@@ -512,9 +409,7 @@ def extract_canonical_edges(
     return edges_by_relation
 
 
-# --------------------------------------------------------------------------- #
 # Graph comparison
-# --------------------------------------------------------------------------- #
 
 def compare_json_graphs(
     graph_a: Dict[str, Any],
@@ -629,17 +524,11 @@ def compare_json_graphs(
     }
 
 
-# --------------------------------------------------------------------------- #
 # Reporting / CLI
-# --------------------------------------------------------------------------- #
 
 def print_report(diff: Dict[str, Any], max_items: int = 10) -> None:
-    """Print a readable summary of a graph temporal diff.
-
-    Args:
-        diff: Result from :func:`compare_json_graphs`.
-        max_items: Maximum added, removed, or modified items shown per section.
-    """
+    """Print a readable summary of a graph temporal diff."""
+    
     s = diff["summary"]
     print("=== Graph Temporal Diff Summary ===")
     print(f"Nodes: {s['nodes_before']} -> {s['nodes_after']} ({s['nodes_after'] - s['nodes_before']:+d})")
