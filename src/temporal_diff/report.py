@@ -6,12 +6,16 @@ from typing import Any, Dict
 
 
 def format_number(val: Any) -> str:
+    """ Format a number for display in the Markdown report."""
+    # round floats to 3 decimal places, remove trailing zeros and decimal point 
     if isinstance(val, float):
         return f"{val:.3f}".rstrip("0").rstrip(".")
     return str(val)
 
 
 def render_markdown_report(diff: Dict[str, Any]) -> str:
+    """Output a human-readable Markdown report from the JSON data produced by temporal_diff."""
+    
     lines = ["# Temporal Graph Diff Report\n"]
 
     # 1. Overview & Time Span
@@ -125,6 +129,8 @@ def render_markdown_report(diff: Dict[str, Any]) -> str:
 
 
 def main() -> None:
+    #Set up command-line interface 
+    
     parser = argparse.ArgumentParser(
         description="Convert temporal_diff.json into a human-readable Markdown report."
     )
